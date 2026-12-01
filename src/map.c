@@ -2,6 +2,7 @@
 #include "map.h"
 #include "utils.h"
 #include "entity.h"
+#include <time.h>
 
 // ================ ФУНКЦИИ ================ //
 
@@ -304,44 +305,45 @@ int tryMoveForest(ForestMap *m, const char *dir)
 void forestRingAdventure(Player *p, GameTime *t, char item_names[MAX_ITEMS][MAX_NAME_LEN])
 {
     // Проверки условий похода (Нет хп/выносливости или слишком поздно)
-    if (p->stamina <= 0 || (t->hour >= 2 && t->hour < 8) || p->hp <= 1) 
-    {
+    if (p->stamina <= 0 || (t->hour >= 2 && t->hour < 8) || p->hp <= 1) {
         if (p->stamina <= 0) {printf("Ваша выносливость на нуле... Лучше лечь спать!\n"); return;}
         else if (t->hour >= 2 && t->hour < 8) {printf("Слишком поздно, лучше лечь спать!\n"); return;}
         else if (p->hp <= 1) {printf("У вас плохо с самочувствием. Лучше лечь спать!\n"); return;}
-        else {printf("Нельзя отправится в приключение, лучше лечь спать!\n"); return;}
-    }
+        else {printf("Нельзя отправится в приключение, лучше лечь спать!\n"); return;}}
+
+    // Время начала всей вылазки
+    time_t session_start = time(NULL);
+    time_t start_time = time(NULL);
 
     // Генерируем первую карту
     ForestMap m;
     memset(&m, 0, sizeof(m));
     m.maps_passed = 1;
     m.status_message[0] = '\0';
-    if (!generateForest(&m))
-    {
+    if (!generateForest(&m)) {
         printf("Ошибка генерации леса!\n");
         freeForest(&m);
-        return;
-    }
+        return;}
 
     // Генерируем сущности
     Entity *entities = NULL;
     int entity_count = generate_entities(&m, &entities);
-    if (entity_count < 0)
-    {
+    if (entity_count < 0) {
         printf("Ошибка генерации сущностей!\n");
         freeForest(&m);
-        return;
-    }
+        return;}
+
+    // Время захода на этаж
+    time_t floor_start = time(NULL);
 
     int running = 1;
     system("clear");
     printForest(&m);
 
-    // Запоминаем сколько золота и сколько монстров было убито до похода для дальнейшего отчета
+    // Запоминаем ресурсы до и время захода
     int start_gold = p -> gold;
-    int start_killed = p -> monsters_killed;
-    int start_resousers = p -> resources_gathered;
+    int start_killed = p -> stats.monsters_killed;
+    int start_resousers = p -> stats.resources_gathered;
 
     while (running)
     {
@@ -441,18 +443,17 @@ void forestRingAdventure(Player *p, GameTime *t, char item_names[MAX_ITEMS][MAX_
         }
 
         // Обычный шаг
-        else
-        {
+        else {
             int old_x = m.hero_x;
             int old_y = m.hero_y;
             res = tryMoveForest(&m, ch);
 
-            if (m.hero_x != old_x || m.hero_y != old_y)
-            {
+            if (m.hero_x != old_x || m.hero_y != old_y) {
                 int stamina_cost = (m.biome == BIOME_SWAMP) ? 2 : 1;
                 p->stamina -= stamina_cost;
                 if (p->stamina < 0) p->stamina = 0;
             }
+            p->stats.total_steps++;
         }
 
         check_nature_wrath(&m, &entities, &entity_count); // Проверка на Гнев Природы / x2 аптечки
@@ -460,16 +461,14 @@ void forestRingAdventure(Player *p, GameTime *t, char item_names[MAX_ITEMS][MAX_
         // [P] - Переход на новый этаж
         if (res == 1)
         {
-            if (p->stamina < 5) // Не хватило стамины
-            {
+            if (p->stamina < 5) {
                 system("clear");
                 printf("\nУ вас не хватило сил на переход! Вы падаете без сил...\n");
                 printf("Спасатели забрали половину золота!\n");
                 p->gold /= 2;
                 write_adventure_report(p, t->day, m.maps_passed, 1, start_gold, start_killed, start_resousers);
                 p->stamina = 0;
-                break;
-            }
+                break;}
 
             // Проверка на то как пройден этаж - зачищено < или > 10% (надо доп аптечки?)
             int gentle = 0;
@@ -477,6 +476,16 @@ void forestRingAdventure(Player *p, GameTime *t, char item_names[MAX_ITEMS][MAX_
                 m.destroyed_resources * 100 <= m.total_resources * 10) gentle = 1;
             if (gentle) m.heal_bonus_next = MAX_HEALS_ON_FLOOR;
             else m.heal_bonus_next = 0;
+
+            time_t now = time(NULL);
+            int floor_time = (int)difftime(now, floor_start);
+
+            // Перезаписываем рекорды
+            if (p->stats.min_floor_time_sec == 0 || 
+                floor_time < p->stats.min_floor_time_sec)
+                p->stats.min_floor_time_sec = floor_time;
+            if (m.maps_passed > p->stats.max_floor_reached)
+                p->stats.max_floor_reached = m.maps_passed;
 
             // Награда/траты стамины, +время и тд
             m.maps_passed++;
@@ -489,8 +498,7 @@ void forestRingAdventure(Player *p, GameTime *t, char item_names[MAX_ITEMS][MAX_
             p->gold += gold_reward;
 
             // Чистим энтити со старого этажа, если они есть
-            if (entities != NULL)
-            {
+            if (entities != NULL) {
                 printf("\nПамять массива сущностей по адресу %p освобождена\n", (void*)entities);
                 free_entities(entities);
                 entities = NULL;
@@ -500,8 +508,7 @@ void forestRingAdventure(Player *p, GameTime *t, char item_names[MAX_ITEMS][MAX_
             freeForest(&m); // Чистим старую карту
             
             // Если не сгенерировалась новая карта
-            if (!generateForest(&m))
-            {
+            if (!generateForest(&m)) {
                 system("clear");
                 printf("Ошибка генерации леса.\n");
                 write_adventure_report(p, t->day, m.maps_passed, 1, start_gold, start_killed, start_resousers);
@@ -512,14 +519,20 @@ void forestRingAdventure(Player *p, GameTime *t, char item_names[MAX_ITEMS][MAX_
             entity_count = generate_entities(&m, &entities);
 
             // Если не сгенерировались энтити на след. этаже
-            if (entity_count < 0)
-            {
+            if (entity_count < 0) {
                 system("clear");
                 printf("Ошибка генерации сущностей на новом этаже!\n");
                 freeForest(&m);
                 write_adventure_report(p, t->day, m.maps_passed, 1, start_gold, start_killed, start_resousers);
                 return;
             }
+
+            floor_start = time(NULL);
+
+            // Вывод на экран за сколько пройден этаж
+            time_t end_time = time(NULL);
+            double elapsed = difftime(end_time, start_time); 
+            printf("Этаж пройден за %.0f сек.\n", elapsed);
         }
 
         // Обморок (Экстренная эвакуация)
@@ -539,6 +552,10 @@ void forestRingAdventure(Player *p, GameTime *t, char item_names[MAX_ITEMS][MAX_
         system("clear");
         printForest(&m);
     }
+    time_t session_end = time(NULL);
+    int session_time = (int)difftime(session_end, session_start);
+    p->stats.total_time_sec += session_time;
+
     freeForest(&m);
     free_entities(entities);
 }

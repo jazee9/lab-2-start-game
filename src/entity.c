@@ -211,16 +211,15 @@ int interact_with_entity(Player *p, Entity *entities, int entity_count, int targ
                     m -> destroyed_resources++;
                     entities[i].is_alive = 0;
                     m->cells[target_y][target_x] = '.';
-                    p->resources_gathered++;
+                    p->stats.resources_gathered++;
 
                     // Уведомляем игрока, что он разрушил объект и предмет добавлен в рюкзак
-                    if (add_to_inventory(p, entities[i].drop_item_id))
-                    {
+                    if (add_to_inventory(p, entities[i].drop_item_id)) {
+                        p->stats.resources_gathered++;
                         sprintf(m->status_message, "Вы разрушили объект и получили: %s!", item_names[entities[i].drop_item_id]);
                     }
                     // Если у него забит рюкзак
-                    else
-                    {
+                    else {
                         sprintf(m->status_message, "Ваш рюкзак переполнен! Предмет пропал.");
                     }
                 }
@@ -242,16 +241,17 @@ int interact_with_entity(Player *p, Entity *entities, int entity_count, int targ
                     player_damage = 1;
                 entities[i].hp -= player_damage;
                 p->stamina -= 2;
+                if (player_damage > p->stats.max_damage_dealt) 
+                    p->stats.max_damage_dealt = player_damage;
 
                 // Если он сдох
-                if (entities[i].hp <= 0)
-                {
+                if (entities[i].hp <= 0) {
                     entities[i].is_alive = 0;
                     m -> cells[target_y][target_x] = '.';
                     int reward = REWARD_FOR_MONSTER_KILL * m -> maps_passed;
                     if (entities[i].symbol == 'E') reward += 50; // C Энта на 50 больше золота
                     p -> gold += reward;
-                    p -> monsters_killed++;
+                    p -> stats.monsters_killed++;
 
                     // Счетчик для гнева природы увеличиваться если был убит не Энт
                     if (entities[i].symbol != 'E') m -> destroyed_resources++;
@@ -259,17 +259,14 @@ int interact_with_entity(Player *p, Entity *entities, int entity_count, int targ
                     // Трофей
                     int trophy_found = 0;
 
-                    if (rand() % 100 <= TROPHY_DROP_CHANCE) 
-                    {
-                        if (add_to_inventory(p, TROPHY_ITEM_ID)) 
-                        {
+                    if (rand() % 100 <= TROPHY_DROP_CHANCE) {
+                        if (add_to_inventory(p, TROPHY_ITEM_ID)) {
                             trophy_found = 1;
                         }
                     }
 
                     // Если выпал
-                    if (trophy_found) 
-                    {
+                    if (trophy_found) {
                         // Если Энт
                         if (entities[i].symbol == 'E') 
                             sprintf(m->status_message, "Вы победили Энта! Получено %d золота. Трофей: %s!", 
@@ -279,8 +276,7 @@ int interact_with_entity(Player *p, Entity *entities, int entity_count, int targ
                                 reward, item_names[TROPHY_ITEM_ID]);
                     } 
                     // Если нет(
-                    else 
-                    {
+                    else {
                         if (entities[i].symbol == 'E')
                             sprintf(m->status_message, "Вы победили Энта и получили %d золота.", 
                                 reward);
@@ -290,12 +286,14 @@ int interact_with_entity(Player *p, Entity *entities, int entity_count, int targ
                 }
 
                 // Если он жив, то бьет в ответ
-                else
-                {
+                else {
                     int monster_damage = entities[i].attack - (p->defense / 2);
                     if (monster_damage < 1)
                         monster_damage = 1;
                     p->hp -= monster_damage;
+                    if (monster_damage > p->stats.max_damage_taken) {
+                        p->stats.max_damage_taken = monster_damage;
+                    }
 
                     sprintf(m->status_message, "Вы ударили монстра на %d. Монстр ударил вас на %d (Ваше HP: %d, HP монстра: %d)",
                             player_damage, monster_damage, p->hp, entities[i].hp);
@@ -304,8 +302,7 @@ int interact_with_entity(Player *p, Entity *entities, int entity_count, int targ
             }
 
             // Сбор аптечки [+]
-            if (entities[i].type == ENT_HEAL)
-            {
+            if (entities[i].type == ENT_HEAL) {
                 entities[i].is_alive = 0;
                 m->cells[target_y][target_x] = '.';
                 p->hp += 40;
@@ -315,6 +312,7 @@ int interact_with_entity(Player *p, Entity *entities, int entity_count, int targ
                 if (p->stamina > p->max_stamina)
                     p->stamina = p->max_stamina;
 
+                p->stats.heals_collected++;
                 strcpy(m->status_message, "Вы съели ягоды и восстановили HP и выносливость!");
                 return 2;
             }

@@ -8,6 +8,7 @@
 #include "player.h"
 #include "map.h"
 #include "entity.h"
+#include "save.h"
 
 // ========= ПРОТОТИПЫ ======== //
 void printMenu(const char *farmer);
@@ -22,6 +23,8 @@ void timeMenu(Player *p, GameTime *t);
 void skipTime(GameTime *t);
 void sell_maps(Player *p);
 int playerExist(Player *p);
+int save_player(const Player *p, const GameTime *t, const char *filename);
+void save_and_load_farmer(Player **player, GameTime *t);
 
 // ====================== MAIN ====================⁡ //
 int main(void) 
@@ -36,8 +39,7 @@ int main(void)
     loadItemNames(item_names, "items.txt"); // Читаем названия из items.txt
 
     int choice;
-    do  
-    {
+    do {
         printMenu(player ? player->name : "Не создан"); 
         choice = readInt(); // Выбор варианта пользователем
 
@@ -47,15 +49,12 @@ int main(void)
         case 0: printf("Выход...\n"); free_player(player); break; 
         // СОЗДАТЬ / ПЕРЕСОЗДАТЬ        
         case 1: system("clear");
-                if (player != NULL) 
-                    {
+                if (player != NULL) {
                         printf("Персонаж уже существует! Пересоздать его? (1 - Да, 0 - Нет): ");
-                        if (readInt() == 1) 
-                        {
+                        if (readInt() == 1) {
                             free_player(player);
                             player = NULL;
-                        } else break;
-                    }
+                        } else break;}
                 player = create_player(); break;
         // КАРТОЧКА ПЕРСОНАЖА 
         case 2: system("clear"); if (!playerExist(player)) break;
@@ -91,7 +90,8 @@ int main(void)
         // ПРИКЛЮЧЕНИЕ
         case 12: system("clear"); if (!playerExist(player)) break;
                 forestRingAdventure(player, &time, item_names); break;
-
+        // ЗАГРУЗИТЬ / СОХРАНИТЬ ПЕРСОНАЖА
+        case 13: system("clear"); save_and_load_farmer(&player, &time); break;
         default: system("clear"); printf("Нет такого пункта меню.\n"); break;
         } 
     } while (choice != 0);
@@ -115,6 +115,7 @@ void printMenu(const char *farmer)
     printf("10. - Анализ лога\n");
     printf("11. - Продать зарисованные карты\n");
     printf("12. - Отправится в приключение (Лес-кольцо)\n");
+    printf("13. - Сохранить / Загрузить персонажа\n");
     printf("0.  - Выход\n");
     printf("\nВыбор: ");
 }
@@ -134,8 +135,7 @@ void timeMenu(Player *p, GameTime *t)
 
         choice = readInt();
 
-        switch (choice) 
-        {
+        switch (choice) {
             case 0: system("clear"); break; // Выход в главное меню   
             case 1: system("clear"); showTime(t -> day, t -> hour); break;
             case 2: system("clear"); skipTime(t); break;
@@ -152,6 +152,44 @@ void timeMenu(Player *p, GameTime *t)
                     printf("Здоровье и выносливость полностью восстановлены!\n");
                 } break;
             default: printf("Нет такого пункта.\n");
+        }
+    } while (choice != 0);
+}
+
+// Для подменю "Сохранить / загрузить персонажа"
+void save_and_load_farmer(Player **player, GameTime *t)
+{
+    int choice;
+    system("clear");
+
+    do {
+        printf("\n--- СОХРАНЕНИЕ / ЗАГРУЗКА ---\n");
+        printf("1. Сохранить персонажа\n");
+        printf("2. Загрузить персонажа\n");
+        printf("0. Выход в главное меню\n");
+        printf("Выбор: ");
+        choice = readInt();
+
+        switch (choice) {
+            case 0: system("clear"); break;
+            case 1: system("clear"); if (!playerExist(*player)) break;
+                create_backup("save.txt");
+                if (save_player(*player, t, "save.txt")) {
+                    printf("Игра успешно сохранена в save.txt!\n");
+                }
+                break;
+            case 2: system("clear");
+                {
+                    Player *loaded = load_player(t, "save.txt");
+                    if (loaded != NULL) {
+                        if (*player != NULL) {
+                            free_player(*player);
+                        }
+                        *player = loaded;
+                    }
+                }
+                break;
+            default: system("clear"); printf("Нет такого пункта меню!\n"); break;
         }
     } while (choice != 0);
 }

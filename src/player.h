@@ -14,6 +14,20 @@
 
 // ==== Структуры ==== //
 
+// Для личого дела героя
+typedef struct  
+{
+    int total_steps;         // Всего сделано шагов
+    int resources_gathered;  // Всего собрано ресурсов
+    int heals_collected;     // Всего собрано аптечек
+    int monsters_killed;     // Всего убито монстров
+    int max_floor_reached;   // Максимально достигнутый этаж
+    int max_damage_dealt;    // Максимально нанесенный урон за удар
+    int max_damage_taken;    // Максимально полученный урон за удар
+    int min_floor_time_sec;  // Минимально потраченное время на прохождение этажа
+    int total_time_sec;      // Суммарное время в игре
+} Stats;
+
 // Данные о персонаже
 typedef struct player
 {
@@ -27,8 +41,8 @@ typedef struct player
     int maps_drawn;         // Сколько карт зарисовано (на продажу)
     int attack;             // Базовая сила удара/добычи
     int defense;            // Защита
-    int resources_gathered; // Сколько ресурсов добыто за поход
-    int monsters_killed;    // Сколько монстров убито
+
+    Stats stats; // Структура личого дела героя
 } Player;
 
 // ==== Прототипы функций ==== //

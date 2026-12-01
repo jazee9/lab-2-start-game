@@ -34,14 +34,21 @@ Player* create_player(void)
     // Характеристики игрока при создании
     p -> max_hp = 100;
     p -> hp = 100;
-    p -> max_stamina = 50; // 100;
-    p -> stamina = 50; // 100;
+    p -> max_stamina = 50;
+    p -> stamina = 50;
     p -> gold = 50;
     p -> maps_drawn = 0;
     p -> attack = 5;
     p -> defense = 2;
-    p -> monsters_killed = 0;
-    p -> resources_gathered = 0;
+    p->stats.total_steps = 0;
+    p->stats.resources_gathered = 0;
+    p->stats.heals_collected = 0;
+    p->stats.monsters_killed = 0;
+    p->stats.max_floor_reached = 1;
+    p->stats.max_damage_dealt = 0;
+    p->stats.max_damage_taken = 0;
+    p->stats.min_floor_time_sec = 0;
+    p->stats.total_time_sec = 0;
 
     int start_inv[10] = {2, 3, 4, 4, 0, 0, 0, 0, 0, 0};
     for (int i = 0; i < SIZE; i++) p->inventory[i] = start_inv[i];
@@ -54,24 +61,57 @@ Player* create_player(void)
 // [case: 0] УДАЛЕНИЕ ПЕРСОНАЖА (Освобождение памяти)
 void free_player(Player *p) 
 {
-    if (p != NULL) 
-    {
+    printf("\n========== ИТОГОВАЯ СТАТИСТИКА | %s ==========\n", p->name);
+    printf("Шагов пройдено: %d\n", p->stats.total_steps);
+    printf("Ресурсов добыто: %d\n", p->stats.resources_gathered);
+    printf("Аптечек собрано: %d\n", p->stats.heals_collected);
+    printf("Монстров побеждено: %d\n", p->stats.monsters_killed);
+    printf("Максимальный этаж: %d\n", p->stats.max_floor_reached);
+    printf("Макс. нанесённый урон: %d\n", p->stats.max_damage_dealt);
+    printf("Макс. полученный урон: %d\n", p->stats.max_damage_taken);
+        
+    if (p->stats.min_floor_time_sec > 0)
+        printf("Рекорд скорости этажа: %d сек.\n", p->stats.min_floor_time_sec);
+        
+    printf("Всего времени в игре: %d сек (%d мин)\n", 
+            p->stats.total_time_sec, p->stats.total_time_sec / 60);
+    printf("=========================================\n");
+
+    if (p != NULL) {
         printf("\nПамять структуры по адресу %p освобождена\n\n", (void*)p);
-        free(p);
-    }
+        free(p);}
 }
 
 // [case: 2] ВЫВОД КАРТОЧКИ ПЕРСОНАЖА
 void print_player_card(const Player *p, char item_names[MAX_ITEMS][MAX_NAME_LEN]) 
 {
-    printf("\n--- Карточка: %s ---\n", p -> name);
-    printf("\n> HP: %d/%d | Выносливость: %d/%d | Золото: %d\n", p -> hp, p -> max_hp, p -> stamina, 
-        p -> max_stamina, p -> gold);
+    system("clear");
+    int choice;
+    while (choice != 1) {
+        printf("\n=== Карточка: %s ===\n", p -> name);
+        printf("\n> HP: %d/%d | Выносливость: %d/%d | Золото: %d\n", p -> hp, p -> max_hp, p -> stamina, 
+            p -> max_stamina, p -> gold);
 
-    if (p -> maps_drawn > 0) printf("Зарисовано карт: %d\n", p -> maps_drawn);
+        if (p -> maps_drawn > 0) printf("Зарисовано карт: %d\n", p -> maps_drawn);
+            
+        printf("\n=== Инвентарь: ===\n");
+        showInventory(p -> inventory, item_names);
 
-    printf("\n> Инвентарь:\n");
-    showInventory(p -> inventory, item_names);
+        printf("\n=== Статистика персонажа ===\n");
+        printf("Шагов пройдено: %d\n", p->stats.total_steps);
+        printf("Ресурсов добыто: %d\n", p->stats.resources_gathered);
+        printf("Аптечек собрано: %d\n", p->stats.heals_collected);
+        printf("Монстров побеждено: %d\n", p->stats.monsters_killed);
+        printf("Максимальный этаж: %d\n", p->stats.max_floor_reached + 1);
+        printf("Макс. нанесённый урон: %d\n", p->stats.max_damage_dealt);
+        printf("Макс. полученный урон: %d\n", p->stats.max_damage_taken);
+        if (p->stats.min_floor_time_sec > 0)
+            printf("Рекорд скорости этажа: %d сек.\n", p->stats.min_floor_time_sec);
+        printf("Всего времени в игре: %d сек (%d мин)\n", p->stats.total_time_sec, p->stats.total_time_sec / 60);
+        printf("\nДля выхода в меню 1: ");
+        choice = readInt();
+        system("clear");
+    }
 }
 
 // ======== РАБОТА С ИНВЕНТАРЕМ ======== //
@@ -286,8 +326,8 @@ void write_adventure_report(Player *p, int day, int floor_reached, int is_dead,
     // Считаем сколько было добыто и убито за поход
     int result_gold = p -> gold - start_gold;
     if (result_gold < 0) result_gold_bad = result_gold * -1; // Если потеряли золото
-    int result_killed = p -> monsters_killed - start_killed;
-    int result_resousers = p -> resources_gathered - start_resousers;
+    int result_killed = p -> stats.monsters_killed - start_killed;
+    int result_resousers = p -> stats.resources_gathered - start_resousers;
     
     fprintf(f, "========== Отчет о походе ==========");
     fprintf(f, "\nФермер: %s | День %d", p->name, day);
