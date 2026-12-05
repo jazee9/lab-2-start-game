@@ -61,7 +61,11 @@ Player* create_player(void)
 // [case: 0] УДАЛЕНИЕ ПЕРСОНАЖА (Освобождение памяти)
 void free_player(Player *p) 
 {
-    if (p != NULL) {
+    int choice;
+    printf("Показать статистику предыдущего персонажа? (1 - показать) ");
+    choice = readInt();
+
+    if (p != NULL && choice == 1) {
         printf("\n========== ИТОГОВАЯ СТАТИСТИКА | %s ==========\n", p->name);
         printf("Шагов пройдено: %d\n", p->stats.total_steps);
         printf("Ресурсов добыто: %d\n", p->stats.resources_gathered);
@@ -123,6 +127,20 @@ void showInventory(const int inventory[], char item_names[MAX_ITEMS][MAX_NAME_LE
     for (int num = 0; num < SIZE; num++) 
         {if (inventory[num] >= 0 && inventory[num] < MAX_ITEMS) // Перебор слотов
         printf("Слот %d: [%d] - %s\n", num, inventory[num], item_names[inventory[num]]);}     
+}
+
+// ЛЕЧЬ СПАТЬ
+int playerSleep(Player *p, GameTime *t) {
+    printf("Вы легли спать...");
+
+    p->stamina = p->max_stamina;
+    p->hp = p->max_hp;
+    if (t->hour >= 0 && t->hour < 8) t->hour = 8;
+    else {t->hour = 8; t->day += 1;}
+
+    printf("\nНаступило утро! День %d, время: %d:00\n", t -> day, t -> hour);
+    printf("Здоровье и выносливость полностью восстановлены!\n");
+    return 1;
 }
 
 // ПОСМОТРЕТЬ ВРЕМЯ

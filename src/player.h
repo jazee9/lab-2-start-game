@@ -57,5 +57,6 @@ void print_player_card(const Player *p, char item_names[MAX_ITEMS][MAX_NAME_LEN]
 int playerExist(Player *p);
 void write_adventure_report(Player *p, int day, int floor_reached, int is_dead, 
                             int start_gold, int start_kills, int start_resources);
+int playerSleep(Player *p, GameTime *t);
 
 #endif

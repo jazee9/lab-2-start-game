@@ -3,6 +3,7 @@
 #include <time.h> // Для рандомных чисел
 #include <stdio.h> // Для ввода и вывода 
 #include <stdlib.h> // Для ввода и вывода 
+#include <unistd.h>
 // Подключение файлов
 #include "utils.h"
 #include "player.h"
@@ -25,12 +26,14 @@ void sell_maps(Player *p);
 int playerExist(Player *p);
 int save_player(const Player *p, const GameTime *t, const char *filename);
 void save_and_load_farmer(Player **player, GameTime *t);
+int playerSleep(Player *p, GameTime *t);
 
 // ====================== MAIN ====================⁡ //
 int main(int argc, char *argv[]) 
 {
     // Что бы rand() не выдавал одну и ту же последовательность 
     srand((unsigned)time(NULL)); 
+    system("clear");
 
     // Обработка флага --restore
     if (argc > 1 && strcmp(argv[1], "--restore") == 0) {
@@ -47,11 +50,12 @@ int main(int argc, char *argv[])
 
     // Старт с сохранением
     if (argc > 1) {
-        printf("Попытка загрузить сохранение из файла %s\n", argv[1]);
+        printf("[Попытка загрузить сохранение из файла %s]\n\n", argv[1]);
+        sleep(1);
         player = load_player(&time, argv[1]);
         if (player != NULL) {
             printf("Персонаж успешно загружен! Можно играть.\n");
-        } else printf("Не удалось загрузить файл. Запуск в обычном режиме.\n");
+        } else printf("[Не удалось загрузить файл. Запуск в обычном режиме.]\n");
     }
 
     int choice;
@@ -62,7 +66,9 @@ int main(int argc, char *argv[])
         switch (choice) 
         {
         // ВЫХОД 
-        case 0: printf("Выход...\n"); free_player(player); break; 
+        case 0: printf("Выход...\n"); if (player != NULL) {
+            printf("\nПамять структуры по адресу %p освобождена\n\n", (void*)player);
+            free(player);}; break;
         // СОЗДАТЬ / ПЕРЕСОЗДАТЬ      
         case 1: system("clear");
                 if (player != NULL) {
@@ -155,19 +161,7 @@ void timeMenu(Player *p, GameTime *t)
             case 0: system("clear"); break; // Выход в главное меню   
             case 1: system("clear"); showTime(t -> day, t -> hour); break;
             case 2: system("clear"); skipTime(t); break;
-            case 3: 
-                {
-                    system("clear");
-                    printf("Вы ложитесь спать...\n");
-                    
-                    t -> day += 1;
-                    t -> hour = 8;
-                    p -> hp = p -> max_hp;
-                    p -> stamina = p -> max_stamina;
-                    autosave(p, t);
-                    printf("\nНаступило утро! День %d, время: %d:00\n", t -> day, t -> hour);
-                    printf("Здоровье и выносливость полностью восстановлены!\n");
-                } break;
+            case 3: system("clear"); if (playerSleep(p, t)) autosave(p, t); break;
             default: printf("Нет такого пункта.\n");
         }
     } while (choice != 0);
