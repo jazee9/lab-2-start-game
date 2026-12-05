@@ -215,7 +215,6 @@ int interact_with_entity(Player *p, Entity *entities, int entity_count, int targ
 
                     // Уведомляем игрока, что он разрушил объект и предмет добавлен в рюкзак
                     if (add_to_inventory(p, entities[i].drop_item_id)) {
-                        p->stats.resources_gathered++;
                         sprintf(m->status_message, "Вы разрушили объект и получили: %s!", item_names[entities[i].drop_item_id]);
                     }
                     // Если у него забит рюкзак

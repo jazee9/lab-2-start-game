@@ -67,7 +67,7 @@ void free_player(Player *p)
         printf("Ресурсов добыто: %d\n", p->stats.resources_gathered);
         printf("Аптечек собрано: %d\n", p->stats.heals_collected);
         printf("Монстров побеждено: %d\n", p->stats.monsters_killed);
-        printf("Максимальный этаж: %d\n", p->stats.max_floor_reached);
+        printf("Максимальный этаж: %d\n", p->stats.max_floor_reached + 1);
         printf("Макс. нанесённый урон: %d\n", p->stats.max_damage_dealt);
         printf("Макс. полученный урон: %d\n", p->stats.max_damage_taken);
             
@@ -87,7 +87,7 @@ void free_player(Player *p)
 void print_player_card(const Player *p, char item_names[MAX_ITEMS][MAX_NAME_LEN]) 
 {
     system("clear");
-    int choice;
+    int choice = 0;
     while (choice != 1) {
         printf("\n=== Карточка: %s ===\n", p -> name);
         printf("\n> HP: %d/%d | Выносливость: %d/%d | Золото: %d\n", p -> hp, p -> max_hp, p -> stamina, 
