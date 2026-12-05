@@ -61,21 +61,22 @@ Player* create_player(void)
 // [case: 0] УДАЛЕНИЕ ПЕРСОНАЖА (Освобождение памяти)
 void free_player(Player *p) 
 {
-    printf("\n========== ИТОГОВАЯ СТАТИСТИКА | %s ==========\n", p->name);
-    printf("Шагов пройдено: %d\n", p->stats.total_steps);
-    printf("Ресурсов добыто: %d\n", p->stats.resources_gathered);
-    printf("Аптечек собрано: %d\n", p->stats.heals_collected);
-    printf("Монстров побеждено: %d\n", p->stats.monsters_killed);
-    printf("Максимальный этаж: %d\n", p->stats.max_floor_reached);
-    printf("Макс. нанесённый урон: %d\n", p->stats.max_damage_dealt);
-    printf("Макс. полученный урон: %d\n", p->stats.max_damage_taken);
-        
-    if (p->stats.min_floor_time_sec > 0)
-        printf("Рекорд скорости этажа: %d сек.\n", p->stats.min_floor_time_sec);
-        
-    printf("Всего времени в игре: %d сек (%d мин)\n", 
-            p->stats.total_time_sec, p->stats.total_time_sec / 60);
-    printf("=========================================\n");
+    if (p != NULL) {
+        printf("\n========== ИТОГОВАЯ СТАТИСТИКА | %s ==========\n", p->name);
+        printf("Шагов пройдено: %d\n", p->stats.total_steps);
+        printf("Ресурсов добыто: %d\n", p->stats.resources_gathered);
+        printf("Аптечек собрано: %d\n", p->stats.heals_collected);
+        printf("Монстров побеждено: %d\n", p->stats.monsters_killed);
+        printf("Максимальный этаж: %d\n", p->stats.max_floor_reached);
+        printf("Макс. нанесённый урон: %d\n", p->stats.max_damage_dealt);
+        printf("Макс. полученный урон: %d\n", p->stats.max_damage_taken);
+            
+        if (p->stats.min_floor_time_sec > 0)
+            printf("Рекорд скорости этажа: %d сек.\n", p->stats.min_floor_time_sec);
+            
+        printf("Всего времени в игре: %d сек (%d мин)\n", 
+                p->stats.total_time_sec, p->stats.total_time_sec / 60);
+        printf("=========================================\n");}
 
     if (p != NULL) {
         printf("\nПамять структуры по адресу %p освобождена\n\n", (void*)p);

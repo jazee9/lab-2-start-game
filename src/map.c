@@ -3,6 +3,7 @@
 #include "utils.h"
 #include "entity.h"
 #include <time.h>
+#include "save.h"
 
 // ================ ФУНКЦИИ ================ //
 
@@ -381,22 +382,19 @@ void forestRingAdventure(Player *p, GameTime *t, char item_names[MAX_ITEMS][MAX_
 
         // [Q] - Выход домой, только на костре
         if (ch[0] == 'Q' || ch[0] == 'q' ||
-            strncmp(ch, "Й", 2) == 0 || strncmp(ch, "й", 2) == 0)
-        {
-            if (m.on_camp == 1)
-            {
+            strncmp(ch, "Й", 2) == 0 || strncmp(ch, "й", 2) == 0) {
+            if (m.on_camp == 1) {
                 system("clear");
                 printf("Вы отдохнули у костра и вернулись домой.\n");
                 write_adventure_report(p, t->day, m.maps_passed, 0, start_gold, start_killed, start_resousers);
+                autosave(p, t);
                 running = 0;
             }
-            else
-            {
+            else {
                 strcpy(m.status_message, "Выйти домой можно только стоя на костре (^).");
                 system("clear");
                 printForest(&m);
-            }
-            continue;
+            } continue;
         }
 
         // Направление
@@ -547,6 +545,7 @@ void forestRingAdventure(Player *p, GameTime *t, char item_names[MAX_ITEMS][MAX_
             write_adventure_report(p, t->day, m.maps_passed, 1, start_gold, start_killed, start_resousers);
             if (t->hour == 1 || t->hour == 0) t->hour = 8;
             else t->day++; t->hour = 8;
+            autosave(p, t);
             break;
         }
         system("clear");

@@ -27,16 +27,32 @@ int save_player(const Player *p, const GameTime *t, const char *filename);
 void save_and_load_farmer(Player **player, GameTime *t);
 
 // ====================== MAIN ====================⁡ //
-int main(void) 
+int main(int argc, char *argv[]) 
 {
     // Что бы rand() не выдавал одну и ту же последовательность 
     srand((unsigned)time(NULL)); 
 
+    // Обработка флага --restore
+    if (argc > 1 && strcmp(argv[1], "--restore") == 0) {
+        restore_from_backup();
+        // player = load_player(&time, "save.txt");
+        return 0;   // или продолжить выполнение, как хочешь
+    }
+
+
     GameTime time = {1, 8}; // Инициализация времени 
     char item_names[MAX_ITEMS][MAX_NAME_LEN]; // Создаем таблицу для названий предметов 10/32 - 1 ('\0') 
-
     Player *player = NULL; // Cоздаем указатель на игрока
     loadItemNames(item_names, "items.txt"); // Читаем названия из items.txt
+
+    // Старт с сохранением
+    if (argc > 1) {
+        printf("Попытка загрузить сохранение из файла %s\n", argv[1]);
+        player = load_player(&time, argv[1]);
+        if (player != NULL) {
+            printf("Персонаж успешно загружен! Можно играть.\n");
+        } else printf("Не удалось загрузить файл. Запуск в обычном режиме.\n");
+    }
 
     int choice;
     do {
@@ -47,7 +63,7 @@ int main(void)
         {
         // ВЫХОД 
         case 0: printf("Выход...\n"); free_player(player); break; 
-        // СОЗДАТЬ / ПЕРЕСОЗДАТЬ        
+        // СОЗДАТЬ / ПЕРЕСОЗДАТЬ      
         case 1: system("clear");
                 if (player != NULL) {
                         printf("Персонаж уже существует! Пересоздать его? (1 - Да, 0 - Нет): ");
@@ -148,6 +164,7 @@ void timeMenu(Player *p, GameTime *t)
                     t -> hour = 8;
                     p -> hp = p -> max_hp;
                     p -> stamina = p -> max_stamina;
+                    autosave(p, t);
                     printf("\nНаступило утро! День %d, время: %d:00\n", t -> day, t -> hour);
                     printf("Здоровье и выносливость полностью восстановлены!\n");
                 } break;

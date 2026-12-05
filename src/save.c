@@ -143,3 +143,35 @@ int create_backup(const char *filename) {
     fclose(dst);
     return 1; // Если успешно
 }
+
+// Для автосейва
+void autosave(const Player *p, const GameTime *t) {
+    if (p == NULL) return;
+
+    if (save_player(p, t, "autosave.txt")) {
+        printf("\n[Автосохранение выполнено]\n");
+    }
+}
+
+// Для бэкапа
+int restore_from_backup(void) {
+    FILE *src = fopen("save.bak", "r");
+    if (src == NULL) {
+        printf("Бэкап save.bak не найден!\n");
+        return 0;}
+
+    FILE *dst = fopen("save.txt", "w");
+    if (dst == NULL) {
+        fclose(src);
+        printf("Не удалось создать save.txt\n");
+        return 0;}
+
+    char buffer[256];
+    while (fgets(buffer, sizeof(buffer), src) != NULL) {
+        fputs(buffer, dst);}
+
+    fclose(src);
+    fclose(dst);
+    printf("save.txt успешно восстановлен из бэкапа!\n");
+    return 1;
+}
